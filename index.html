@@ -914,8 +914,8 @@ if(isPkg(a))t+='\n\nPacote: '+pkgUsed(a)+' de '+a.pkg.total+' aulas utilizadas.'
 if(p.pix)t+='\n\nPix - '+p.pix;return t}
 const fechado=(a,m)=>!!(a&&a.fech&&a.fech[m]);
 function fecharMes(a,m){if(m===iso(new Date()).slice(0,7)&&!confirm('Este mês ainda não terminou. Fechar mesmo assim?'))return false;a.fech=a.fech||{};a.fech[m]=Date.now();save();renderRel();return true}
-function gateFech(id){if(relTipo!=='fech'||fechLiberado())return false;const a=alunoBy(relAluno),m=$('mes').value;
-if(confirm('Para enviar ou imprimir o fechamento, o mês precisa estar fechado.\n\nFechar '+mesNome(m)+' de '+a.nome+' agora?')&&fecharMes(a,m))setTimeout(()=>$(id).click(),0);return true}
+function gateFech(fn){if(relTipo!=='fech'||fechLiberado())return false;const a=alunoBy(relAluno),m=$('mes').value;
+if(confirm('Para enviar ou imprimir o fechamento, o mês precisa estar fechado.\n\nFechar '+mesNome(m)+' de '+a.nome+' agora?')&&fecharMes(a,m))fn();return true}
 const fechLiberado=()=>{const a=alunoBy(relAluno);return !a||isPkg(a)||fechado(a,$('mes').value)};
 function relFech(out,m,tit,a){const L=lessonsOf(a,m);
 const head=relHead('Fechamento do mês · '+tit,'Aluno: '+esc(a.nome));
@@ -943,16 +943,16 @@ function stepMes(d){const v=$('mes').value||iso(new Date()).slice(0,7);let[y,m]=
 $('mPrev').onclick=()=>stepMes(-1);$('mNext').onclick=()=>stepMes(1);
 $('relAl').onchange=()=>{relAluno=$('relAl').value;renderRel()};
 $('mes').onchange=renderRel;
-$('print').onclick=()=>{if(gateFech('print'))return;ensureNome(async()=>{
-const keep=relTipo==='fech'&&$('fTxt')?$('fTxt').value:null;renderRel();
-if(keep!==null&&$('fTxt')){$('fTxt').value=keep;$('fPrint').textContent=keep}
+$('print').onclick=()=>{if(gateFech(()=>$('print').onclick()))return;ensureNome(()=>{
+if(!$('relOut').querySelector('.rh')){const keep=relTipo==='fech'&&$('fTxt')?$('fTxt').value:null;renderRel();if(keep!==null&&$('fTxt')){$('fTxt').value=keep;$('fPrint').textContent=keep}}
 const old=document.title,a=alunoBy(relAluno),base={fech:'Fechamento',previstos:'Dias previstos',cli:'Relatório',pro:'Relatório profissional'}[relTipo];
 document.title=base+(relTipo!=='pro'&&a&&relAluno!=='__all__'?' '+a.nome:'')+' '+$('mes').value;
-try{await Promise.all([...$('relOut').querySelectorAll('img')].map(i=>i.decode?i.decode().catch(()=>{}):0))}catch(e){}
-window.print();setTimeout(()=>{document.title=old},3000)})};
-$('copy').onclick=()=>{if(gateFech('copy'))return;const t=textoAtual();if(!t){$('copied').textContent='Não há dados neste mês.';return}
+const go=()=>{try{window.print()}catch(e){alert('Não foi possível abrir a impressão neste aparelho.')}setTimeout(()=>{document.title=old},3000)};
+const pend=[...$('relOut').querySelectorAll('img')].filter(i=>!i.complete);
+if(!pend.length)go();else Promise.all(pend.map(i=>i.decode?i.decode().catch(()=>{}):0)).then(go)})};
+$('copy').onclick=()=>{if(gateFech(()=>$('copy').onclick()))return;const t=textoAtual();if(!t){$('copied').textContent='Não há dados neste mês.';return}
 copy(t,()=>$('copied').textContent='Texto copiado.',()=>$('copied').textContent='Não foi possível copiar.')};
-$('relWa').onclick=()=>{if(gateFech('relWa'))return;const t=textoAtual();if(!t){$('copied').textContent='Não há dados neste mês.';return}waOpen(t,(alunoBy(relAluno)||{}).tel)};
+$('relWa').onclick=()=>{if(gateFech(()=>$('relWa').onclick()))return;const t=textoAtual();if(!t){$('copied').textContent='Não há dados neste mês.';return}waOpen(t,(alunoBy(relAluno)||{}).tel)};
 
 // perfil (nome, logo, pix) e pedido do nome na primeira vez
 let nCb=null,SVG0='';
